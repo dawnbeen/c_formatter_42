@@ -36,6 +36,11 @@ def test_hoist():
     assert output == hoist(scoped("foo();\nint a;\nbar();"))
 
 
+def test_hoist_does_not_move_nested_declarations():
+    input = scoped("\tif (condition)\n\t{\n\t\tint nested;\n\t}\n\treturn (0);")
+    assert input == hoist(input)
+
+
 def test_remove_empty_line():
     input = """
 int foo()
