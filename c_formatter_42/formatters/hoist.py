@@ -47,6 +47,7 @@ def hoist(content: str) -> str:
     """
     input_lines = content.split("\n")
     lines = []
+    brace_depth = 0
     # Split assignment
     for line in input_lines:
         m = re.match(
@@ -61,6 +62,7 @@ def hoist(content: str) -> str:
         # NOTE: edge case for array declarations which can't be hoisted (See #56)
         if (
             m is not None
+            and brace_depth == 0
             and re.match(r".*\[.*\].*", m.group("name")) is None
             and re.match(r"\s*(const|static)\s.*", line) is None
         ):
@@ -74,10 +76,18 @@ def hoist(content: str) -> str:
             )
         else:
             lines.append(line)
+        brace_depth += line.count("{") - line.count("}")
 
     # Split declarations from body and remove empty lines
-    declarations = [line for line in lines if DECLARATION_REGEX.match(line) is not None]
-    body = [line for line in lines if line not in declarations and line != ""]
+    declarations = []
+    body = []
+    brace_depth = 0
+    for line in lines:
+        if brace_depth == 0 and DECLARATION_REGEX.match(line) is not None:
+            declarations.append(line)
+        elif line != "":
+            body.append(line)
+        brace_depth += line.count("{") - line.count("}")
     lines = declarations
     if len(declarations) != 0:
         lines.append("")
