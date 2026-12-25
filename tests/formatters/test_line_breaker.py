@@ -289,3 +289,30 @@ def test_insert_line_break_control_statement_2():
 \t\t+ false)
 """
     assert line_breaker(input, 5) == output
+
+
+def test_insert_line_break_long_string_is_not_split():
+    input = (
+        '\t\t\tprintf( "hello world hello world hello world hello worldhello     '
+        '%d                  world hello world hello world hello world\\n", i);\n'
+    )
+    expected = (
+        '\t\t\tprintf( "hello world hello world hello world hello worldhello     '
+        '%d                  world hello world hello world hello world\\n",\n'
+        "\t\t\t\ti);\n"
+    )
+    assert line_breaker(input) == expected
+
+
+def test_insert_line_break_keeps_escaped_quotes_in_string():
+    input = '\tprintf("say \\"a + b\\" and then a very long string that goes past the limit", x);\n'
+    expected = (
+        '\tprintf("say \\"a + b\\" and then a very long string that goes past the limit",\n'
+        "\t\tx);\n"
+    )
+    assert line_breaker(input) == expected
+
+
+def test_insert_line_break_keeps_spaces_before_operators_in_string():
+    input = '\tputs("a - b - c - d - e - f - g - h - i - j - k - l - m - n - o - p - q");\n'
+    assert line_breaker(input) == input
