@@ -9,14 +9,47 @@ def line_breaker(content: str, column_limit: int = 80) -> str:
     return "\n".join(lines)
 
 
+# Break at all breakable spaces (space after comma or space before binary
+# operators or logical AND or OR), but never inside a string or character
+# literal: a newline there would split the literal and leave it unterminated.
+breakable_space_pattern = re.compile(
+    r"((?<=,) | (?=[+\-*/%]|\|\||&&)(?!\*+\S|\+\+|\-\-))"
+)
+
+
+def break_spaces(line: str) -> str:
+    parts = []
+    start = 0
+    index = 0
+    quote = None
+    while index < len(line):
+        c = line[index]
+        if quote is None:
+            if c in ("'", '"'):
+                parts.append(breakable_space_pattern.sub("\n", line[start:index]))
+                quote = c
+                start = index
+        elif c == "\\":
+            index += 2
+            continue
+        elif c == quote:
+            parts.append(line[start : index + 1])
+            quote = None
+            start = index + 1
+        index += 1
+    if quote is None:
+        parts.append(breakable_space_pattern.sub("\n", line[start:]))
+    else:
+        # Unterminated literal: leave the rest of the line untouched.
+        parts.append(line[start:])
+    return "".join(parts)
+
+
 def insert_break(line: str, column_limit: int) -> str:
     if line_length(line) <= column_limit:
         return line
 
-    # Break at all breakable spaces (space after comma or space before binary
-    # operators or logical AND or OR)
-    breakable_space_pattern = r"((?<=,) | (?=[+\-*/%]|\|\||&&)(?!\*+\S|\+\+|\-\-))"
-    line = re.sub(breakable_space_pattern, "\n", line)
+    line = break_spaces(line)
     segments = line.split("\n")
 
     line_indent_level = indent_level(line)
